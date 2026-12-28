@@ -1,5 +1,7 @@
 # BugNarrator — Custom GPT-Based Software Bug Report Generator
 
+**Live Demo:** [bugnarrator.streamlit.app](https://bugnarrator.streamlit.app)
+
 BugNarrator is a decoder-only Transformer (modeled after Karpathy's NanoGPT and built from scratch in PyTorch) that transforms informal, unstructured software bug descriptions into standardized 7-field software bug reports.
 
 ## Problem Statement
