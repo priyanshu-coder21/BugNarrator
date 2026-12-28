@@ -3,11 +3,13 @@
 Supports:
 - Auto-detection of v2 BPE vs. v1 Char tokenizer and tied vs. untied checkpoints
 - Greedy decoding (deterministic argmax) & Temperature-scaled Top-K sampling
-- Mild repetition penalty to prevent greedy token-repetition loops
+- Frequency-scaled repetition penalty + no-repeat n-gram blocking to prevent
+  degenerate token loops (e.g. '333333...')
 - Clean stopping on <EOS> token or max_new_tokens
 """
 
 import argparse
+from collections import Counter
 from pathlib import Path
 
 import torch
@@ -71,10 +73,11 @@ class BugNarratorGenerator:
         self,
         raw_bug: str,
         max_new_tokens: int = 300,
-        temperature: float = 0.7,
-        top_k: int = 40,
+        temperature: float = 0.6,
+        top_k: int = 30,
         greedy: bool = False,
         repetition_penalty: float = 1.15,
+        no_repeat_ngram_size: int = 4,
     ) -> str:
         prompt_ids = self.tokenizer.encode_prompt(raw_bug)
         block_size = self.model.config.block_size
@@ -83,6 +86,8 @@ class BugNarratorGenerator:
 
         idx = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
         generated_ids: list[int] = []
+        # Do not penalize structural whitespace tokens (newlines / spaces)
+        exempt_ids = set(self.tokenizer.encode_text("\n "))
 
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -block_size:]
@@ -94,11 +99,31 @@ class BugNarratorGenerator:
             next_logits[:, self.tokenizer.bug_id] = float("-inf")
             next_logits[:, self.tokenizer.report_id] = float("-inf")
 
-            # Gentle repetition penalty over recent 32 generated tokens
+            # Frequency-scaled repetition penalty over recent non-whitespace tokens
             if repetition_penalty > 1.0 and generated_ids:
-                for tok_id in set(generated_ids[-32:]):
+                recent_counts = Counter(t for t in generated_ids[-32:] if t not in exempt_ids)
+                for tok_id, count in recent_counts.items():
+                    factor = repetition_penalty ** min(count, 4)
                     val = next_logits[0, tok_id]
-                    next_logits[0, tok_id] = val * repetition_penalty if val < 0 else val / repetition_penalty
+                    next_logits[0, tok_id] = val * factor if val < 0 else val / factor
+
+            # Hard-prevent emitting the exact same non-whitespace token 3 times in a row
+            if (
+                len(generated_ids) >= 2
+                and generated_ids[-1] == generated_ids[-2]
+                and generated_ids[-1] not in exempt_ids
+            ):
+                next_logits[0, generated_ids[-1]] = float("-inf")
+
+            # Block repeating any exact n-gram already emitted in the report
+            if no_repeat_ngram_size >= 2 and len(generated_ids) >= no_repeat_ngram_size - 1:
+                prefix = tuple(generated_ids[-(no_repeat_ngram_size - 1) :])
+                banned = set()
+                for i in range(len(generated_ids) - no_repeat_ngram_size + 1):
+                    if tuple(generated_ids[i : i + no_repeat_ngram_size - 1]) == prefix:
+                        banned.add(generated_ids[i + no_repeat_ngram_size - 1])
+                for b_id in banned:
+                    next_logits[0, b_id] = float("-inf")
 
             if greedy or temperature <= 0.0:
                 next_id = torch.argmax(next_logits, dim=-1, keepdim=True)
@@ -131,9 +156,10 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
     p.add_argument("--max-new-tokens", type=int, default=300)
-    p.add_argument("--temperature", type=float, default=0.7)
-    p.add_argument("--top-k", type=int, default=40)
+    p.add_argument("--temperature", type=float, default=0.6)
+    p.add_argument("--top-k", type=int, default=30)
     p.add_argument("--repetition-penalty", type=float, default=1.15)
+    p.add_argument("--no-repeat-ngram-size", type=int, default=3)
     p.add_argument("--greedy", action="store_true")
     p.add_argument("--device", type=str, default="auto")
     return p.parse_args()
@@ -154,6 +180,7 @@ def main():
         top_k=args.top_k,
         greedy=args.greedy,
         repetition_penalty=args.repetition_penalty,
+        no_repeat_ngram_size=args.no_repeat_ngram_size,
     )
     print(f"Generated Report:\n{report}")
 
