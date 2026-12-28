@@ -16,10 +16,10 @@ import pandas as pd
 import torch
 from torch.utils.data import DataLoader, Dataset
 
-from model.tokenizer import CharTokenizer, DEFAULT_VOCAB_PATH
+from model.tokenizer import load_tokenizer
 
 IGNORE_INDEX = -100
-DEFAULT_BLOCK_SIZE = 1024
+DEFAULT_BLOCK_SIZE = 512
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATASET_DIR = BASE_DIR / "dataset"
 
@@ -28,7 +28,7 @@ class BugReportDataset(Dataset):
     def __init__(
         self,
         csv_path: Path,
-        tokenizer: CharTokenizer,
+        tokenizer,
         block_size: int = DEFAULT_BLOCK_SIZE,
     ):
         self.df = pd.read_csv(csv_path)
@@ -76,7 +76,7 @@ def make_collate_fn(pad_id: int):
 
 
 def create_dataloaders(
-    tokenizer: CharTokenizer,
+    tokenizer,
     batch_size: int = 16,
     block_size: int = DEFAULT_BLOCK_SIZE,
     dataset_dir: Path = DATASET_DIR,
@@ -93,9 +93,12 @@ def create_dataloaders(
 
 
 def main():
-    tok = CharTokenizer.load(DEFAULT_VOCAB_PATH)
-    train_loader, val_loader, test_loader = create_dataloaders(tok, batch_size=16, block_size=1024)
+    tok = load_tokenizer("bpe")
+    train_loader, val_loader, test_loader = create_dataloaders(
+        tok, batch_size=16, block_size=DEFAULT_BLOCK_SIZE
+    )
 
+    print(f"Tokenizer: BPE (vocab_size={tok.vocab_size}), block_size={DEFAULT_BLOCK_SIZE}")
     print(f"Train samples: {len(train_loader.dataset)} ({len(train_loader)} batches), truncated: {train_loader.dataset.truncated_count}")
     print(f"Val   samples: {len(val_loader.dataset)} ({len(val_loader)} batches), truncated: {val_loader.dataset.truncated_count}")
     print(f"Test  samples: {len(test_loader.dataset)} ({len(test_loader)} batches), truncated: {test_loader.dataset.truncated_count}")
@@ -106,15 +109,14 @@ def main():
     masked_tokens = (y_batch == IGNORE_INDEX).sum().item()
     print(f"Target tokens -> active (report + EOS): {active_tokens}, masked (-100 prompt + pad): {masked_tokens}")
 
-    # Verify first active target token in row 0 starts with 'T' of 'Title:'
     first_active_idx = (y_batch[0] != IGNORE_INDEX).nonzero(as_tuple=True)[0][0].item()
     preview_target = tok.decode(
-        [t for t in y_batch[0, first_active_idx : first_active_idx + 40].tolist() if t != IGNORE_INDEX],
+        [t for t in y_batch[0, first_active_idx : first_active_idx + 12].tolist() if t != IGNORE_INDEX],
         skip_special=False,
     )
     print(f"Row 0 first active target idx: {first_active_idx} -> starts with: {preview_target!r}")
     assert preview_target.startswith("Title:"), f"Expected report target to start with 'Title:', got {preview_target!r}"
-    print("Dataset & DataLoader verification PASSED!")
+    print("BPE Dataset & DataLoader verification PASSED!")
 
 
 if __name__ == "__main__":

@@ -1,74 +1,79 @@
 {
   "checkpoint": "/content/drive/MyDrive/BugNarrator/checkpoints/model.pth",
+  "tokenizer_type": "bpe",
   "checkpoint_meta": {
-    "epoch": 20,
-    "train_loss": 1.0171138499416201,
-    "val_loss": 1.0306912091645328,
-    "params": 5070993
+    "tokenizer_type": "bpe",
+    "vocab_size": 2048,
+    "block_size": 512,
+    "tie_weights": true,
+    "epoch": 33,
+    "train_loss": 2.2175933560409113,
+    "val_loss": 2.5739429864016445,
+    "params": 5389824
   },
   "decoding": {
     "greedy": true,
     "temperature": 0.7,
     "top_k": 40,
-    "max_new_tokens": 350
+    "max_new_tokens": 300
   },
   "num_decoded_samples": 354,
-  "test_loss": 1.0159,
-  "avg_rougeL": 0.2391,
-  "format_validity_rate": 0.0621,
-  "env_hallucination_rate": 0.0141,
+  "test_loss": 2.5759,
+  "avg_rougeL": 0.4638,
+  "format_validity_rate": 0.9831,
+  "env_hallucination_rate": 0.0565,
   "field_presence_rate": {
-    "Title:": 0.9972,
-    "Description:": 0.9661,
-    "Steps to Reproduce:": 0.9181,
-    "Expected Result:": 0.5452,
-    "Actual Result:": 0.3023,
-    "Environment:": 0.1073,
-    "Severity:": 0.0678
+    "Title:": 1.0,
+    "Description:": 0.9972,
+    "Steps to Reproduce:": 0.9915,
+    "Expected Result:": 0.9944,
+    "Actual Result:": 0.9944,
+    "Environment:": 0.9915,
+    "Severity:": 0.9887
   },
   "sample_predictions": [
     {
       "id": "vscode_163582",
       "raw_bug": "Hey, I ran into a bug: Problem: Remote WSL2 git.path does not respect Windows Git.exe. What happened: Remote WSL2 git.path does not respect Windows Git.exe. How I triggered it: Change WSL path to /mnt/c/Program Files/Git/bin/git.exe; then Try to use Git extensions from VS Code. This happens on VS Code 1.73.0-insider on Windows 11.",
       "reference": "Title: Remote WSL2 git.path does not respect Windows Git.exe\nDescription: Remote WSL2 git.path does not respect Windows Git.exe\nSteps to Reproduce:\n1. Change WSL path to /mnt/c/Program Files/Git/bin/git.exe\n2. Try to use Git extensions from VS Code\nExpected Result: Not specified\nActual Result: Remote WSL2 git.path does not respect Windows Git.exe\nEnvironment: VS Code 1.73.0-insider on Windows 11\nSeverity: Needs Review",
-      "prediction": "Title: Text does not work in Settings\nDescription: Web to Settings in Settings. Settings Some SStarted\nSteps to Reproduce:\n1. Open a new Setttings for Settings\n2. Close the Setttings Setttings\n3. Type to the Se to Settings Settings.\n4. Type SSettings. Settings Se Settings are to there Settings SS Some SSettings.\nExpected Result: Not specified\nActua",
-      "rougeL": 0.2105,
-      "format_valid": false,
+      "prediction": "Title: Git not respect WSL2\nDescription: Git: Remote WSL2.expect to remote WSL2\nSteps to Reproduce:\n1. Visit the WSL2.de/expect to open the WSL24.1\nExpected Result: Not specified\nActual Result: Git: Git not respect in Remote WSL2.expect WSL2\nEnvironment: VS Code 1.5.0 on Windows 11\nSeverity: Needs Review",
+      "rougeL": 0.4923,
+      "format_valid": true,
       "env_hallucination": false
     },
     {
       "id": "firefox_1929468",
       "raw_bug": "Hi team, something is broken. If you i make changes in bookmarks (add, delete, change). At the same time, Firefox downloads the update. Then I click the \"Restart to update\", this happens: Firefox is updated and all changes in bookmarks are lost. Instead, it should be: Firefox is updated and all changes in bookmarks saved.",
       "reference": "Title: Changes in bookmarks are lost after an update\nDescription: Changes in bookmarks are lost after an update. Firefox is updated and all changes in bookmarks are lost.\nSteps to Reproduce:\n1. I make changes in bookmarks (add, delete, change). At the same time, Firefox downloads the update. Then I click the \"Restart to update\".\nExpected Result: Firefox is updated and all changes in bookmarks saved.\nActual Result: Firefox is updated and all changes in bookmarks are lost.\nEnvironment: Not specified\nSeverity: Needs Review",
-      "prediction": "Title: Firefox in addres and and a text in the defaulted the page\nDescription: Firefox does not dow alk and and search and the page\nSteps to Reproduce:\n1. Open a the page and the page and the take the address bar and the the page\nExpected Result: It should have selected a and the bookmark and and the page\nActual Result: I search and the the page ag",
-      "rougeL": 0.2484,
-      "format_valid": false,
+      "prediction": "Title: und bookmarks changes, Firefox update (start)\nDescription: Indate bookmarks of the bookmarks. I updated, the ! I updated tabs are lost in the time, my saved, even though my theme.\nSteps to Reproduce:\n1. I updated Firefox update (REDWoundate) and restarted the bookmarks\"\nExpected Result: I updated, even though I updated, it should be update in my default.\nActual Result: Adate to open them, and the same changes, the same time I updated, even though I updated\nEnvironment: Not specified\nSeverity: Needs Review",
+      "rougeL": 0.3713,
+      "format_valid": true,
       "env_hallucination": false
     },
     {
       "id": "vscode_90456",
       "raw_bug": "Seeing an issue here. Open Editors: \"Close All Editors\" does not close all editors. When I open editors as shown in the screenshot; then Quit; then Start again, open Editors: \"Close All Editors\" does not close all editors. Tested on VS Code.",
       "reference": "Title: Open Editors: \"Close All Editors\" does not close all editors\nDescription: Open Editors: \"Close All Editors\" does not close all editors\nSteps to Reproduce:\n1. Open editors as shown in the screenshot\n2. Quit\n3. Start again\n4. Click on \"Close All Button\"\n5. = \ud83d\udc1b not all editors close\nExpected Result: Not specified\nActual Result: Open Editors: \"Close All Editors\" does not close all editors\nEnvironment: VS Code\nSeverity: Needs Review",
-      "prediction": "Title: The select in the selections istore does not select is not work\nDescription: The does not show all selection is not show in selected\nSteps to Reproduce:\n1. Open a the selected and the selected and to the page\n2. Try to select to the selection is not seconded the select to the selection\n3. The select is not second the the select the selected",
-      "rougeL": 0.2336,
-      "format_valid": false,
+      "prediction": "Title: Editors: \"Close all editors: Editors \"Closes\" does not close\nDescription: Editors: Editors: \"Close: Editors\" does not shown\nSteps to Reproduce:\n1. Open a \"Close all editors\"\n2. Open some editors: \"Close\n3. Click on the editor: \"Closes\"\n4. = \ud83d\udc1b the editor does not close all editors\nExpected Result: Not specified\nActual Result: Editors: Editors: \"Closes: Editors: Editor\" does not close\nEnvironment: VS Code\nSeverity: Needs Review",
+      "rougeL": 0.6715,
+      "format_valid": true,
       "env_hallucination": false
     },
     {
       "id": "vscode_113883",
       "raw_bug": "Apple SI: chokidar does not seem to be working. I reproduced it by doing this: Be on Apple SI; then Open a folder; then Notice in devtools:. I'm using VS Code.",
       "reference": "Title: Apple SI: chokidar does not seem to be working\nDescription: Apple SI: chokidar does not seem to be working\nSteps to Reproduce:\n1. Be on Apple SI\n2. Open a folder\n3. Notice in devtools:\n4. WARN [File Watcher (chokidar)] Watcher is not using native fsevents library and is falling back to unefficient polling.\nExpected Result: Not specified\nActual Result: Apple SI: chokidar does not seem to be working\nEnvironment: VS Code\nSeverity: Needs Review",
-      "prediction": "Title: Notebook in does not working in the compane in the opened in works\nDescription: Notebook Not in Notebook w in Noteboook page\nSteps to Reproduce:\n1. Open a new the page\n2. Open a new code to the code and open the page\n3. Noteboook the content in the page\n4. Open a new the content is not workspace\n5. Click on the page\nExpected Result: Not spec",
-      "rougeL": 0.2897,
-      "format_valid": false,
+      "prediction": "Title: Soks does not working\nDescription: SI should not working in Soks\nSteps to Reproduce:\n1. Open a folder\n2. Open a file\n3. Click on the file\n4. = \ud83d\udc1b it does not be there in devtoing initials\nExpected Result: Not specified\nActual Result: Sokip Ser don't seem to does not working\nEnvironment: VS Code\nSeverity: Needs Review",
+      "rougeL": 0.4925,
+      "format_valid": true,
       "env_hallucination": false
     },
     {
       "id": "firefox_1661656",
       "raw_bug": "Hey, I ran into a bug: If you clicked on link to pdf in webmail, this happens: mail page went blank then returned to mail. Instead, it should be: pdf should have downloaded NOTE I could dowload the files from other browsers Edge & Chrome. This happens on Firefox 80.0 on Windows 10.",
       "reference": "Title: not saving attatchments for web mail\nDescription: not saving attatchments for web mail. mail page went blank then returned to mail\nSteps to Reproduce:\n1. Clicked on link to pdf in webmail\nExpected Result: pdf should have downloaded NOTE I could dowload the files from other browsers Edge & Chrome\nActual Result: mail page went blank then returned to mail\nEnvironment: Firefox 80.0 on Windows 10\nSeverity: Needs Review",
-      "prediction": "Title: Firefox lang in when addownload in the page\nDescription: Firefox does not shown appear in the page in download all open a file with the page\nSteps to Reproduce:\n1. Open a the page\nExpected Result: It should be the shower be and a file the page\nActual Result: The page the page in the page\nEnvironment: Firefox 10.0 on Windows 10\nSeverity: Need",
-      "rougeL": 0.3529,
+      "prediction": "Title: Firefox 80.1 loads to web page\nDescription: pdf file on Chrome.0.2. I am using a could have opened, the browser window is downloaded\nSteps to Reproduce:\n1. Now clicked Firefox 80.0.0.2\nExpected Result: Mails should have opened\nActual Result: Firefox 80.0, it does not loads on Windows 10-bit.\nEnvironment: Firefox 80 on Windows 10\nSeverity: Needs Review",
+      "rougeL": 0.3382,
       "format_valid": true,
       "env_hallucination": false
     }

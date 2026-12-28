@@ -5,7 +5,6 @@ from pathlib import Path
 
 import streamlit as st
 
-# Ensure project root is on sys.path when launched via `streamlit run app/streamlit_app.py`
 ROOT_DIR = Path(__file__).resolve().parent.parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
@@ -52,13 +51,17 @@ with st.sidebar:
     greedy = decoding_mode.startswith("Greedy")
     temperature = st.slider("Temperature", 0.1, 1.5, 0.7, 0.05, disabled=greedy)
     top_k = st.slider("Top-K", 5, 100, 40, 5, disabled=greedy)
-    max_new_tokens = st.slider("Max New Tokens", 128, 600, 400, 32)
+    repetition_penalty = st.slider("Repetition Penalty", 1.0, 1.5, 1.15, 0.05)
 
     st.subheader("Model Checkpoint")
     if DEFAULT_CHECKPOINT.exists():
         gen = load_generator()
         meta = gen.checkpoint_meta
+        tok_label = meta.get("tokenizer_type", "char").upper()
+        default_max_tok = 300 if tok_label == "BPE" else 550
+        max_new_tokens = st.slider("Max New Tokens", 100, 650, default_max_tok, 25)
         st.success("Checkpoint loaded")
+        st.write(f"**Tokenizer:** `{tok_label}` (`vocab={meta['vocab_size']}`)")
         st.write(f"**Parameters:** {meta['params']:,}")
         st.write(f"**Device:** `{gen.device}`")
         if meta.get("epoch") is not None:
@@ -88,6 +91,7 @@ if st.button("Generate Structured Bug Report", type="primary"):
                 temperature=temperature,
                 top_k=top_k,
                 greedy=greedy,
+                repetition_penalty=repetition_penalty,
             )
 
         is_valid = check_format_validity(report)
@@ -98,7 +102,7 @@ if st.button("Generate Structured Bug Report", type="primary"):
             if is_valid:
                 st.success("Valid 7-field template")
             else:
-                st.warning("Partial template (train longer on Colab GPU for higher structural consistency)")
+                st.warning("Partial template")
             st.code(report, language="text")
 
         with col2:

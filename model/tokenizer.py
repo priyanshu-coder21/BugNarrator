@@ -116,5 +116,15 @@ def main():
     print(f"Decoded preview:\n{decoded_full}")
 
 
+def load_tokenizer(tokenizer_type: str = "bpe"):
+    """Load either the v2 Byte-Level BPE tokenizer ('bpe') or v1 CharTokenizer ('char')."""
+    if tokenizer_type == "bpe":
+        from model.bpe_tokenizer import BPETokenizer, DEFAULT_BPE_PATH
+        return BPETokenizer.load(DEFAULT_BPE_PATH)
+    if tokenizer_type == "char":
+        return CharTokenizer.load(DEFAULT_VOCAB_PATH)
+    raise ValueError(f"Unknown tokenizer_type: {tokenizer_type!r}. Expected 'bpe' or 'char'.")
+
+
 if __name__ == "__main__":
     main()

@@ -1,9 +1,9 @@
 """Autoregressive bug report generator for BugNarratorGPT.
 
 Supports:
-- Greedy decoding (deterministic argmax)
-- Temperature-scaled Top-K sampling
-- Context-window cropping to model.config.block_size
+- Auto-detection of v2 BPE vs. v1 Char tokenizer and tied vs. untied checkpoints
+- Greedy decoding (deterministic argmax) & Temperature-scaled Top-K sampling
+- Mild repetition penalty to prevent greedy token-repetition loops
 - Clean stopping on <EOS> token or max_new_tokens
 """
 
@@ -14,7 +14,7 @@ import torch
 import torch.nn.functional as F
 
 from model.gpt import BugNarratorGPT, GPTConfig
-from model.tokenizer import CharTokenizer, DEFAULT_VOCAB_PATH
+from model.tokenizer import load_tokenizer
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_CHECKPOINT = BASE_DIR / "checkpoints" / "model.pth"
@@ -34,18 +34,32 @@ class BugNarratorGenerator:
     def __init__(
         self,
         checkpoint_path: Path = DEFAULT_CHECKPOINT,
-        vocab_path: Path = DEFAULT_VOCAB_PATH,
+        tokenizer_type: str | None = None,
         device: str = "auto",
     ):
         self.device = select_device(device)
-        self.tokenizer = CharTokenizer.load(vocab_path)
-
         ckpt = torch.load(checkpoint_path, map_location=self.device, weights_only=False)
         config = GPTConfig(**ckpt["config"])
-        self.model = BugNarratorGPT(config).to(self.device)
+
+        resolved_tok_type = tokenizer_type or ckpt.get("tokenizer_type")
+        if resolved_tok_type is None:
+            resolved_tok_type = "bpe" if config.vocab_size > 256 else "char"
+
+        self.tokenizer_type = resolved_tok_type
+        self.tokenizer = load_tokenizer(resolved_tok_type)
+
+        # Support both tied (bias=False) and older untied (bias=True) checkpoints seamlessly
+        has_bias = "lm_head.bias" in ckpt["model_state_dict"]
+        self.model = BugNarratorGPT(config, tie_weights=not has_bias).to(self.device)
+        if has_bias:
+            self.model.lm_head = torch.nn.Linear(config.n_embd, config.vocab_size, bias=True).to(self.device)
         self.model.load_state_dict(ckpt["model_state_dict"])
         self.model.eval()
         self.checkpoint_meta = {
+            "tokenizer_type": self.tokenizer_type,
+            "vocab_size": self.tokenizer.vocab_size,
+            "block_size": config.block_size,
+            "tie_weights": not has_bias,
             "epoch": ckpt.get("epoch"),
             "train_loss": ckpt.get("train_loss"),
             "val_loss": ckpt.get("val_loss"),
@@ -56,10 +70,11 @@ class BugNarratorGenerator:
     def generate(
         self,
         raw_bug: str,
-        max_new_tokens: int = 450,
+        max_new_tokens: int = 300,
         temperature: float = 0.7,
         top_k: int = 40,
         greedy: bool = False,
+        repetition_penalty: float = 1.15,
     ) -> str:
         prompt_ids = self.tokenizer.encode_prompt(raw_bug)
         block_size = self.model.config.block_size
@@ -72,12 +87,18 @@ class BugNarratorGenerator:
         for _ in range(max_new_tokens):
             idx_cond = idx[:, -block_size:]
             logits, _ = self.model(idx_cond)
-            next_logits = logits[:, -1, :]  # (1, vocab_size)
+            next_logits = logits[:, -1, :]
 
             # Never emit <PAD>, <BUG>, or <REPORT> inside the generated report
             next_logits[:, self.tokenizer.pad_id] = float("-inf")
             next_logits[:, self.tokenizer.bug_id] = float("-inf")
             next_logits[:, self.tokenizer.report_id] = float("-inf")
+
+            # Gentle repetition penalty over recent 32 generated tokens
+            if repetition_penalty > 1.0 and generated_ids:
+                for tok_id in set(generated_ids[-32:]):
+                    val = next_logits[0, tok_id]
+                    next_logits[0, tok_id] = val * repetition_penalty if val < 0 else val / repetition_penalty
 
             if greedy or temperature <= 0.0:
                 next_id = torch.argmax(next_logits, dim=-1, keepdim=True)
@@ -109,9 +130,10 @@ def parse_args() -> argparse.Namespace:
         default="The login page freezes on Chrome when I submit an incorrect password.",
     )
     p.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
-    p.add_argument("--max-new-tokens", type=int, default=400)
+    p.add_argument("--max-new-tokens", type=int, default=300)
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--top-k", type=int, default=40)
+    p.add_argument("--repetition-penalty", type=float, default=1.15)
     p.add_argument("--greedy", action="store_true")
     p.add_argument("--device", type=str, default="auto")
     return p.parse_args()
@@ -120,7 +142,10 @@ def parse_args() -> argparse.Namespace:
 def main():
     args = parse_args()
     gen = BugNarratorGenerator(checkpoint_path=args.checkpoint, device=args.device)
-    print(f"Loaded checkpoint ({gen.checkpoint_meta['params']:,} params, val_loss={gen.checkpoint_meta['val_loss']:.4f}) on {gen.device}")
+    print(
+        f"Loaded checkpoint ({gen.tokenizer_type.upper()} vocab={gen.checkpoint_meta['vocab_size']}, "
+        f"{gen.checkpoint_meta['params']:,} params, val_loss={gen.checkpoint_meta['val_loss']:.4f}) on {gen.device}"
+    )
     print(f"\nInput Bug:\n{args.bug}\n")
     report = gen.generate(
         args.bug,
@@ -128,8 +153,9 @@ def main():
         temperature=args.temperature,
         top_k=args.top_k,
         greedy=args.greedy,
+        repetition_penalty=args.repetition_penalty,
     )
-    print(f"Generated Report ({'greedy' if args.greedy else f'temp={args.temperature}, top_k={args.top_k}'}):\n{report}")
+    print(f"Generated Report:\n{report}")
 
 
 if __name__ == "__main__":

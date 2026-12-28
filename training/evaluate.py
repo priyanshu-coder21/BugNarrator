@@ -15,12 +15,10 @@ import re
 from pathlib import Path
 
 import pandas as pd
-import torch
 from rouge_score import rouge_scorer
 
 from inference.generate import BugNarratorGenerator, DEFAULT_CHECKPOINT
 from model.dataset import create_dataloaders
-from model.tokenizer import CharTokenizer, DEFAULT_VOCAB_PATH
 from training.train import evaluate_loss
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -77,22 +75,22 @@ def check_env_hallucination(raw_bug: str, report: str) -> bool:
 def main():
     p = argparse.ArgumentParser(description="Evaluate BugNarratorGPT on test.csv")
     p.add_argument("--checkpoint", type=Path, default=DEFAULT_CHECKPOINT)
-    p.add_argument("--num-samples", type=int, default=15, help="Number of test rows to decode (0 = all)")
-    p.add_argument("--max-new-tokens", type=int, default=350)
+    p.add_argument("--num-samples", type=int, default=0, help="Number of test rows to decode (0 = all)")
+    p.add_argument("--max-new-tokens", type=int, default=300)
     p.add_argument("--temperature", type=float, default=0.7)
     p.add_argument("--top-k", type=int, default=40)
+    p.add_argument("--repetition-penalty", type=float, default=1.15)
     p.add_argument("--greedy", action="store_true")
     p.add_argument("--device", type=str, default="auto")
     args = p.parse_args()
 
     gen = BugNarratorGenerator(checkpoint_path=args.checkpoint, device=args.device)
-    tok = CharTokenizer.load(DEFAULT_VOCAB_PATH)
     _, _, test_loader = create_dataloaders(
-        tok, batch_size=8, block_size=gen.model.config.block_size
+        gen.tokenizer, batch_size=8, block_size=gen.model.config.block_size
     )
 
-    test_loss = evaluate_loss(gen.model, test_loader, gen.device, max_batches=10 if args.num_samples > 0 else None)
-    print(f"Test cross-entropy loss: {test_loss:.4f}")
+    test_loss = evaluate_loss(gen.model, test_loader, gen.device, max_batches=None if args.num_samples <= 0 else 10)
+    print(f"Tokenizer: {gen.tokenizer_type.upper()} (vocab={gen.tokenizer.vocab_size}) | Test loss: {test_loss:.4f}")
 
     df_test = pd.read_csv(TEST_CSV)
     eval_df = df_test if args.num_samples <= 0 else df_test.head(args.num_samples)
@@ -113,6 +111,7 @@ def main():
             temperature=args.temperature,
             top_k=args.top_k,
             greedy=args.greedy,
+            repetition_penalty=args.repetition_penalty,
         )
 
         r_l = scorer.score(ref_report, pred_report)["rougeL"].fmeasure
@@ -147,6 +146,7 @@ def main():
     n = len(eval_df)
     results = {
         "checkpoint": str(args.checkpoint),
+        "tokenizer_type": gen.tokenizer_type,
         "checkpoint_meta": gen.checkpoint_meta,
         "decoding": {
             "greedy": args.greedy,
