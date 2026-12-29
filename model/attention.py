@@ -1,11 +1,4 @@
-"""Single-head and multi-head causal self-attention modules (NanoGPT-style).
-
-Includes:
-- Head: Explicit single-head causal self-attention (for educational clarity).
-- MultiHeadAttention: Batched multi-head causal self-attention using a single
-  fused QKV projection and non-persistent causal mask buffer (5-10x faster on
-  MPS/CUDA and keeps checkpoints ~20 MB instead of ~220 MB).
-"""
+"""Single-head and multi-head causal self-attention."""
 
 import torch
 import torch.nn as nn
@@ -62,7 +55,7 @@ class MultiHeadAttention(nn.Module):
         k = k.view(B, T, self.n_head, self.head_size).transpose(1, 2)
         v = v.view(B, T, self.n_head, self.head_size).transpose(1, 2)
 
-        # Flash/fused causal scaled dot-product attention
+        # Causal scaled dot-product attention
         out = F.scaled_dot_product_attention(
             q,
             k,

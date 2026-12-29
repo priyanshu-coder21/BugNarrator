@@ -1,4 +1,4 @@
-"""Training pipeline for BugNarratorGPT (AdamW, cosine LR, regularization, early stopping)."""
+"""Training script for BugNarratorGPT."""
 
 import argparse
 import json
@@ -74,7 +74,7 @@ def evaluate_loss(
     batches = 0
     for x, y in loader:
         x, y = x.to(device), y.to(device)
-        # Always evaluate pure cross-entropy (label_smoothing=0.0) for apples-to-apples val/test loss
+        # Pure cross-entropy without label smoothing for validation
         _, loss = model(x, y, label_smoothing=0.0)
         total_loss += loss.item()
         batches += 1

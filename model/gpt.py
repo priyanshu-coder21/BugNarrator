@@ -1,4 +1,4 @@
-"""Decoder-only GPT model architecture for BugNarrator (with GPT-2 weight tying)."""
+"""Decoder-only Transformer architecture for BugNarrator."""
 
 import math
 from dataclasses import asdict, dataclass
@@ -25,7 +25,7 @@ class GPTConfig:
 
 
 class BugNarratorGPT(nn.Module):
-    """Custom NanoGPT-style decoder-only Transformer for structured bug generation."""
+    """Decoder-only Transformer for structured bug report generation."""
 
     def __init__(self, config: GPTConfig, tie_weights: bool = True):
         super().__init__()
@@ -49,7 +49,7 @@ class BugNarratorGPT(nn.Module):
 
         self.apply(self._init_weights)
 
-        # Weight tying (GPT-2 / NanoGPT): shares token embedding & LM head weights
+        # Tie token embedding and output projection weights
         if tie_weights:
             self.lm_head.weight = self.token_embedding_table.weight
 
@@ -62,7 +62,7 @@ class BugNarratorGPT(nn.Module):
             nn.init.normal_(module.weight, mean=0.0, std=0.02)
 
     def count_parameters(self) -> int:
-        # Use data_ptr deduplication so tied weights are counted once
+        # Avoid double-counting tied weights
         seen = set()
         total = 0
         for p in self.parameters():

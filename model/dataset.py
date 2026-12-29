@@ -1,14 +1,4 @@
-"""PyTorch Dataset and DataLoader for BugNarrator next-token prediction.
-
-Key design choices:
-- Each example is encoded as: <BUG>\n{raw_bug}\n\n<REPORT>\n{structured_report}<EOS>
-- Next-token shifting: x = seq[:-1], y = seq[1:]
-- Report-only loss masking: all positions in y that predict <BUG> prompt tokens
-  (or right-padding tokens) are set to IGNORE_INDEX (-100) so cross-entropy loss
-  trains the GPT strictly on generating the structured report and <EOS>.
-- Dynamic batch padding: each batch is padded only to the longest sequence in
-  that batch (capped at block_size), avoiding wasted compute on trailing pads.
-"""
+"""Dataset and DataLoader with report-only loss masking."""
 
 from pathlib import Path
 
@@ -48,9 +38,7 @@ class BugReportDataset(Dataset):
             x = ids[:-1]
             y = ids[1:]
 
-            # In shifted targets y[t] = ids[t + 1]:
-            # The first report token is ids[report_start], which sits at y[report_start - 1].
-            # Everything before index (report_start - 1) belongs to the prompt -> mask with -100.
+            # Mask prompt tokens so loss is computed only on the report
             mask_until = max(0, min(report_start - 1, len(y)))
             y_masked = [IGNORE_INDEX] * mask_until + y[mask_until:]
             self.samples.append((x, y_masked))

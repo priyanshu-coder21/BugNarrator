@@ -42,7 +42,7 @@ def normalize_text(text: str) -> str:
 
 
 def validate_report(raw_bug: str, report: str) -> bool:
-    # 1. All 7 headings present in exact order
+    # Verify all 7 headings appear in order
     positions = []
     for h in REQUIRED_HEADERS:
         idx = report.find(h)
@@ -52,7 +52,7 @@ def validate_report(raw_bug: str, report: str) -> bool:
     if positions != sorted(positions):
         return False
 
-    # 2. Check no empty field values
+    # Ensure no field is empty
     for i, h in enumerate(REQUIRED_HEADERS):
         start = positions[i] + len(h)
         end = positions[i + 1] if i + 1 < len(REQUIRED_HEADERS) else len(report)
@@ -60,7 +60,7 @@ def validate_report(raw_bug: str, report: str) -> bool:
         if not val:
             return False
 
-    # 3. Anti-hallucination check: Environment must appear in raw_bug unless "Not specified"
+    # Ensure Environment is grounded in raw_bug unless "Not specified"
     env_start = positions[5] + len("Environment:")
     env_end = positions[6]
     env_val = report[env_start:env_end].strip()

@@ -1,12 +1,4 @@
-"""Character-level tokenizer with special control tokens for BugNarrator.
-
-Special tokens:
-    <PAD>    (0): Right-padding token for variable-length batches.
-    <UNK>    (1): Fallback token for unseen characters at validation/inference time.
-    <BUG>    (2): Marks the start of the informal bug description.
-    <REPORT> (3): Marks the boundary where structured report generation begins.
-    <EOS>    (4): Marks the end of the structured bug report.
-"""
+"""Character-level tokenizer and tokenizer loader."""
 
 import json
 from pathlib import Path
@@ -69,11 +61,7 @@ class CharTokenizer:
         )
 
     def encode_pair(self, raw_bug: str, structured_report: str) -> tuple[list[int], int]:
-        """Encode a full training pair and return (token_ids, report_start_index).
-
-        report_start_index is the index of the first target token belonging to
-        the structured report (immediately after '<REPORT>\\n').
-        """
+        """Return (token_ids, report_start_index) for a training pair."""
         prompt_ids = self.encode_prompt(raw_bug)
         report_ids = self.encode_text(structured_report.strip()) + [self.eos_id]
         return prompt_ids + report_ids, len(prompt_ids)
@@ -117,7 +105,6 @@ def main():
 
 
 def load_tokenizer(tokenizer_type: str = "bpe"):
-    """Load either the v2 Byte-Level BPE tokenizer ('bpe') or v1 CharTokenizer ('char')."""
     if tokenizer_type == "bpe":
         from model.bpe_tokenizer import BPETokenizer, DEFAULT_BPE_PATH
         return BPETokenizer.load(DEFAULT_BPE_PATH)

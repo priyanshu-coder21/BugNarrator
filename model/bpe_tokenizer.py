@@ -1,11 +1,4 @@
-"""From-scratch Byte-Level BPE Tokenizer (Karpathy minbpe-style) for BugNarrator v2.
-
-Zero external tokenizer dependencies (uses only Python stdlib + `regex`).
-- Base vocabulary: 5 special control tokens + 256 raw UTF-8 bytes = 261 tokens.
-- Learned merges: trained strictly on dataset/train.csv up to vocab_size (default 2048).
-- Drop-in compatible interface with CharTokenizer:
-  `encode_text`, `encode_prompt`, `encode_pair`, `decode`, `save`, `load`.
-"""
+"""Byte-level BPE tokenizer."""
 
 import json
 from collections import Counter
@@ -15,7 +8,7 @@ import pandas as pd
 import regex as re
 
 SPECIAL_TOKENS = ["<PAD>", "<UNK>", "<BUG>", "<REPORT>", "<EOS>"]
-# GPT-2 / GPT-4 style pre-tokenization regex (keeps punctuation & newlines clean)
+# Pre-tokenization regex
 GPT2_SPLIT_PATTERN = r"""'(?:[sdmt]|ll|ve|re)| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+"""
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -56,7 +49,7 @@ class BPETokenizer:
             (a, b): (rank, new_id) for rank, (a, b, new_id) in enumerate(self.merges)
         }
 
-        # Build id -> raw bytes lookup for fast decoding
+        # Map token IDs back to raw bytes
         self.vocab_bytes: dict[int, bytes] = {
             self.byte_offset + b: bytes([b]) for b in range(256)
         }
@@ -84,7 +77,7 @@ class BPETokenizer:
         df = pd.read_csv(csv_path)
         pat = re.compile(GPT2_SPLIT_PATTERN)
 
-        # Count unique pre-tokenized chunks so BPE merges operate on unique words (very fast)
+        # Count unique pre-tokenized chunks
         word_freqs: Counter[tuple[int, ...]] = Counter()
         for col in ("raw_bug", "structured_report"):
             for text in df[col].dropna().astype(str):

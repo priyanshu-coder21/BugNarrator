@@ -1,12 +1,4 @@
-"""Autoregressive bug report generator for BugNarratorGPT.
-
-Supports:
-- Auto-detection of v2 BPE vs. v1 Char tokenizer and tied vs. untied checkpoints
-- Greedy decoding (deterministic argmax) & Temperature-scaled Top-K sampling
-- Frequency-scaled repetition penalty + no-repeat n-gram blocking to prevent
-  degenerate token loops (e.g. '333333...')
-- Clean stopping on <EOS> token or max_new_tokens
-"""
+"""Autoregressive bug report generator for BugNarratorGPT."""
 
 import argparse
 from collections import Counter
@@ -50,7 +42,7 @@ class BugNarratorGenerator:
         self.tokenizer_type = resolved_tok_type
         self.tokenizer = load_tokenizer(resolved_tok_type)
 
-        # Support both tied (bias=False) and older untied (bias=True) checkpoints seamlessly
+        # Handle both tied and untied checkpoints
         has_bias = "lm_head.bias" in ckpt["model_state_dict"]
         self.model = BugNarratorGPT(config, tie_weights=not has_bias).to(self.device)
         if has_bias:
@@ -86,7 +78,7 @@ class BugNarratorGenerator:
 
         idx = torch.tensor([prompt_ids], dtype=torch.long, device=self.device)
         generated_ids: list[int] = []
-        # Do not penalize structural whitespace tokens (newlines / spaces)
+        # Exempt whitespace tokens from repetition penalties
         exempt_ids = set(self.tokenizer.encode_text("\n "))
 
         for _ in range(max_new_tokens):
@@ -94,12 +86,12 @@ class BugNarratorGenerator:
             logits, _ = self.model(idx_cond)
             next_logits = logits[:, -1, :]
 
-            # Never emit <PAD>, <BUG>, or <REPORT> inside the generated report
+            # Mask control tokens inside the generated report
             next_logits[:, self.tokenizer.pad_id] = float("-inf")
             next_logits[:, self.tokenizer.bug_id] = float("-inf")
             next_logits[:, self.tokenizer.report_id] = float("-inf")
 
-            # Frequency-scaled repetition penalty over recent non-whitespace tokens
+            # Frequency-scaled repetition penalty
             if repetition_penalty > 1.0 and generated_ids:
                 recent_counts = Counter(t for t in generated_ids[-32:] if t not in exempt_ids)
                 for tok_id, count in recent_counts.items():
@@ -107,7 +99,7 @@ class BugNarratorGenerator:
                     val = next_logits[0, tok_id]
                     next_logits[0, tok_id] = val * factor if val < 0 else val / factor
 
-            # Hard-prevent emitting the exact same non-whitespace token 3 times in a row
+            # Prevent 3 identical non-whitespace tokens in a row
             if (
                 len(generated_ids) >= 2
                 and generated_ids[-1] == generated_ids[-2]
@@ -115,7 +107,7 @@ class BugNarratorGenerator:
             ):
                 next_logits[0, generated_ids[-1]] = float("-inf")
 
-            # Block repeating any exact n-gram already emitted in the report
+            # Block repeated n-grams
             if no_repeat_ngram_size >= 2 and len(generated_ids) >= no_repeat_ngram_size - 1:
                 prefix = tuple(generated_ids[-(no_repeat_ngram_size - 1) :])
                 banned = set()

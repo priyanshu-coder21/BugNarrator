@@ -1,13 +1,4 @@
-"""Evaluation suite for BugNarratorGPT on the held-out test set.
-
-Computes:
-- Test cross-entropy loss (report tokens only)
-- ROUGE-L F1 score against reference structured reports
-- 7-field format validity rate (all canonical headings present in order & non-empty)
-- Per-field heading presence rate
-- Unsupported-environment (hallucination) rate
-Saves full metrics and sample predictions to checkpoints/eval_results.json.
-"""
+"""Evaluate BugNarratorGPT on the held-out test set."""
 
 import argparse
 import json

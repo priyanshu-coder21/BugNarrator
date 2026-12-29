@@ -1,11 +1,4 @@
-"""Build BugNarrator paired dataset (raw_bug -> structured_report) from av9ash/gitbugs.
-
-Reads real-world Firefox and VS Code bug reports from dataset/raw/gitbugs_repo/,
-extracts issues that contain genuine structured fields (Steps to Reproduce,
-Actual Result, Expected Result, Environment/OS), constructs a canonical 7-field
-target report following docs/spec.md, and renders a grounded informal bug
-description as the model input.
-"""
+"""Build paired bug report dataset from av9ash/gitbugs."""
 
 import csv
 import random

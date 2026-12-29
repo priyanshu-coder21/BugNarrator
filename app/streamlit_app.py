@@ -43,7 +43,7 @@ def load_generator():
 
 
 st.title("🐞 BugNarrator")
-st.caption("Custom PyTorch Decoder-Only GPT (NanoGPT-style) that converts informal bug descriptions into standardized 7-field bug reports.")
+st.caption("Custom PyTorch decoder-only Transformer that converts informal bug descriptions into structured 7-field bug reports.")
 
 with st.sidebar:
     st.header("Generation Settings")
